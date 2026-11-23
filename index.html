@@ -8,6 +8,7 @@
 <!-- ══ PWA — instalação como app Android/iOS ══ -->
 <link rel="manifest" href="./manifest.json"/>
 <meta name="theme-color" content="#00d4ff"/>
+<script>(function(){try{var t=localStorage.getItem("pj_tema");if(t!=="claro"&&t!=="escuro"){t=(window.innerWidth>=900&&matchMedia("(hover:hover)").matches&&matchMedia("(pointer:fine)").matches)?"claro":"escuro";}document.documentElement.setAttribute("data-theme",t==="claro"?"light":"dark");}catch(e){document.documentElement.setAttribute("data-theme","dark");}})();</script>
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"/>
 <link rel="apple-touch-icon" href="./apple-touch-icon.png"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -3717,6 +3718,254 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent) !importa
   .l3d-floor,.l3d-cube,.l3d-p,.login-logo-hex,.login-logo-wrap::after,.lpl-orb svg,.btn-login::after,.login-card > * { animation:none !important; }
   .login-card,.l3d-world { transform:none !important; }
 }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   TEMA CLARO / ESCURO
+   • Tema escuro = visual original (padrão no celular).
+   • Tema claro  = html[data-theme="light"] (padrão no desktop).
+   • A escolha do usuário fica salva em localStorage (pj_tema).
+══════════════════════════════════════════════════════════════════ */
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg:#f1f5fa; --surface:#ffffff; --surface2:#f6f8fc;
+  --border:#d8e0ee; --border2:#e6ecf5;
+  --accent:#1558d6; --accent2:#2f7cf0;
+  --green:#15803d; --green-bg:#e4f5ea;
+  --red:#d3283f; --red-bg:#fdecef;
+  --text:#101c36; --muted:#56668a; --muted2:#9aa8c2; --gold:#b45309;
+  --amber:#e8f0ff; --amber-light:#f1f6ff; --amber-border:#d3e0f8; --amber-text:#1249b0;
+  --sh-sm: 0 1px 2px rgba(16,28,54,.06), 0 1px 3px rgba(16,28,54,.05);
+  --sh-md: 0 6px 18px -8px rgba(16,28,54,.16), 0 1px 3px rgba(16,28,54,.06);
+}
+html[data-theme="light"] body { background: var(--bg) !important; }
+html[data-theme="light"] body::before { display: none; }
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea { color-scheme: light; }
+html[data-theme="light"] ::placeholder { color: #94a3b8; }
+html[data-theme="light"] input:focus,
+html[data-theme="light"] select:focus,
+html[data-theme="light"] textarea:focus { box-shadow: 0 0 0 3px rgba(21,88,214,.16); }
+html[data-theme="light"] header { background: #ffffff; border-bottom: 1px solid var(--border); box-shadow: 0 8px 20px -14px rgba(16,28,54,.35); }
+html[data-theme="light"] .brand-text h1 { color: #0b2a63; text-shadow: none; }
+html[data-theme="light"] .brand-text p,
+html[data-theme="light"] .brand-text p * { color: var(--muted) !important; }
+html[data-theme="light"] .brand-text p span + span { color: var(--accent) !important; }
+html[data-theme="light"] .brand-logo,
+html[data-theme="light"] .brand-logo * { filter: none !important; }
+html[data-theme="light"] .sync-badge { background: #f1f6ff; color: #2f4a7d; border: 1px solid var(--border); }
+html[data-theme="light"] .user-chip { background: #f6f8fc; color: #1249b0; border: 1px solid var(--border); }
+html[data-theme="light"] .user-chip:hover { border-color: var(--accent); background: #eef4ff; }
+html[data-theme="light"] body .tab-btn {
+  background: linear-gradient(180deg, #ffffff, #f1f5fb);
+  border: 1px solid #cdd8ea; border-bottom: 3px solid #b6c5e0; color: #2c3d63;
+  box-shadow: 0 3px 8px -4px rgba(16,28,54,.3), inset 0 1px 0 #ffffff;
+}
+html[data-theme="light"] body .tab-btn:hover { color: #0b2a63; border-color: var(--accent); }
+html[data-theme="light"] body .tab-btn.active,
+html[data-theme="light"] body .tab-btn.admin-tab.active {
+  background: linear-gradient(180deg, #3d8bf5, #1558d6) !important;
+  color: #ffffff !important; border-color: #1558d6 !important; border-bottom-color: #0f3f9c !important;
+  box-shadow: 0 3px 0 #0f3f9c, 0 10px 18px -8px rgba(21,88,214,.6), inset 0 1px 0 #ffffff55 !important;
+}
+html[data-theme="light"] body .tab-btn.admin-tab { color: #2c3d63; }
+html[data-theme="light"] body .tab-btn.active::before { display: none; }
+html[data-theme="light"] .clock-time {
+  background: linear-gradient(135deg, #0b3d91, #1d6fe0);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+html[data-theme="light"] .card,
+html[data-theme="light"] .ftv-card,
+html[data-theme="light"] .ft-card,
+html[data-theme="light"] .colab-card,
+html[data-theme="light"] .gestao-posto-item,
+html[data-theme="light"] .gc-card,
+html[data-theme="light"] .kpi-card,
+html[data-theme="light"] .ftv-kpi {
+  background: #fff; border: 1px solid var(--border); box-shadow: var(--sh-sm);
+}
+html[data-theme="light"] .ftv-btn-atualizar,
+html[data-theme="light"] .ftv-busca-input,
+html[data-theme="light"] .ftv-select { background: #fff; border-color: var(--border); }
+html[data-theme="light"] .colab-item { background: #fff; border-color: var(--border); box-shadow: var(--sh-sm); }
+html[data-theme="light"] .colab-item:hover { border-color: var(--accent2); box-shadow: var(--sh-md); }
+html[data-theme="light"] .colab-item.selected { background: #eef4ff; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(21,88,214,.12); }
+html[data-theme="light"] .desktop-ponto-right { background: #fff; box-shadow: var(--sh-md); }
+html[data-theme="light"] .posto-picker-btn { background: #fff; border-color: var(--border); color: var(--text); }
+html[data-theme="light"] #loc-status { background: #f6f8fc; border-color: var(--border); }
+html[data-theme="light"] .btn-entrada { background: linear-gradient(180deg,#22c55e,#16a34a); --b-edge:#0f7a37;
+  box-shadow: inset 0 2px 0 #ffffff55, 0 6px 0 var(--b-edge), 0 16px 24px -12px rgba(22,163,74,.6); }
+html[data-theme="light"] .btn-saida { background: linear-gradient(180deg,#ef5a70,#d3283f); --b-edge:#9d1a2d;
+  box-shadow: inset 0 2px 0 #ffffff55, 0 6px 0 var(--b-edge), 0 16px 24px -12px rgba(211,40,63,.6); }
+html[data-theme="light"] .btn-ponto.btn-almoco { box-shadow: inset 0 2px 0 #ffffff66, 0 6px 0 var(--b-edge), 0 16px 24px -12px rgba(224,138,0,.6); }
+html[data-theme="light"] .btn-ponto.btn-almoco.retorno { box-shadow: inset 0 2px 0 #ffffff55, 0 6px 0 var(--b-edge), 0 16px 24px -12px rgba(29,111,214,.6); }
+html[data-theme="light"] .btn-entrada:hover:not(:disabled),
+html[data-theme="light"] .btn-saida:hover:not(:disabled) { box-shadow: inset 0 2px 0 #ffffff55, 0 8px 0 var(--b-edge), 0 20px 28px -12px rgba(16,28,54,.5); }
+html[data-theme="light"] .btn-entrada:disabled,
+html[data-theme="light"] .btn-saida:disabled { box-shadow: inset 0 2px 0 #ffffff33, 0 4px 0 var(--b-edge); }
+html[data-theme="light"] .btn-ponto:disabled { opacity: .5; }
+html[data-theme="light"] :is(.btn-rec-fechar,.btn-wiz-back,.btn-cancel,.btn-clear,.btn-ponto-acao,.btn-page,.colab-card-btn,.colab-form-btn-cancel,.ft-filtro-btn,.ft-btn,.pj-confirm-btn-cancelar,.ftv-btn-atualizar,.ftv-btn,.gc-btn-cancel,.dash2-refresh-btn,.b3d-neutral) { --b-top:#ffffff; --b-bot:#f1f5fb; --b-edge:#c3d0e6; color:#1e3158; border:1px solid #cbd6e8; }
+html[data-theme="light"] :is(.btn-rec-buscar,.btn-rec-usar,.btn-wiz-next,.btn-wiz-criar,.btn-wiz-entrar,.colab-mgr-btn-novo,.colab-form-btn-save,.gc-btn-save,.ftv-btn-excel,.btn-export-xlsx,.dash-feed-btn-csv,.b3d-green) { --b-top:#2fcf6a; --b-bot:#16a34a; --b-edge:#0f7a37; color:#fff; }
+html[data-theme="light"] :is(.btn-camera,.btn-instalar,.b3d-cyan) { --b-top:#4a97f7; --b-bot:#1d6fe0; --b-edge:#1553b0; color:#fff; }
+html[data-theme="light"] :is(.btn-primeiro-acesso,.b3d-blue) { --b-top:#2f7cf0; --b-bot:#1558d6; --b-edge:#0f3f9c; color:#fff; }
+html[data-theme="light"] :is(.btn-export-pdf,.dash-feed-btn-pdf,.ftv-btn-pdf,.ftv-busca-btn-pdf,.b3d-red) { --b-top:#f2677c; --b-bot:#d3283f; --b-edge:#9d1a2d; color:#fff; }
+html[data-theme="light"] :is(.btn-ponto-excluir,.colab-form-btn-del,.pj-confirm-btn-confirmar,.b3d-soft) { --b-top:#fff4f6; --b-bot:#ffe3e8; --b-edge:#efb0bb; color:#c0283f; border:1px solid #f1b3bd; }
+html[data-theme="light"] :is(.btn-rec-fechar,.btn-wiz-back,.btn-cancel,.btn-clear,.btn-ponto-acao,.btn-page,.colab-card-btn,.colab-form-btn-cancel,.ft-filtro-btn,.ft-btn,.pj-confirm-btn-cancelar,.ftv-btn-atualizar,.ftv-btn,.gc-btn-cancel,.dash2-refresh-btn,.b3d-neutral,.btn-rec-buscar,.btn-rec-usar,.btn-wiz-next,.btn-wiz-criar,.btn-wiz-entrar,.colab-mgr-btn-novo,.colab-form-btn-save,.gc-btn-save,.ftv-btn-excel,.btn-export-xlsx,.dash-feed-btn-csv,.b3d-green,.btn-camera,.btn-instalar,.b3d-cyan,.btn-primeiro-acesso,.b3d-blue,.btn-export-pdf,.dash-feed-btn-pdf,.ftv-btn-pdf,.ftv-busca-btn-pdf,.b3d-red,.btn-ponto-excluir,.colab-form-btn-del,.pj-confirm-btn-confirmar,.b3d-soft) {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 var(--b-edge), 0 8px 14px -8px rgba(16,28,54,.4);
+}
+html[data-theme="light"] .colab-card-btn:hover { background: #eef4ff; }
+html[data-theme="light"] .dash2-refresh-btn { background: linear-gradient(180deg,#fff,#f1f5fb); border-color: #cbd6e8; color: #1249b0; }
+html[data-theme="light"] .dash2-refresh-btn:hover { background: #eef4ff; border-color: var(--accent); }
+html[data-theme="light"] .ft-btn { background: linear-gradient(180deg,#fff,#f1f5fb); border-color: #cbd6e8; color: #1e3158; }
+html[data-theme="light"] .b3d-neutral[style*="7be8ff"] { color: #1249b0 !important; }
+html[data-theme="light"] .dash2-title,
+html[data-theme="light"] .ftv-titulo,
+html[data-theme="light"] .gc-card-titulo { color: var(--text); }
+html[data-theme="light"] #tab-dashboard .card.dash2-section,
+html[data-theme="light"] #tab-dashboard .card.dash-chart-card { background: #fff; border: 1px solid var(--border); box-shadow: var(--sh-md); }
+html[data-theme="light"] #tab-dashboard .dash2-colab-card { background: #fff; border-color: var(--border2); border-left: 4px solid var(--c-b); box-shadow: var(--sh-sm); }
+html[data-theme="light"] .dash2-colab-nome { color: var(--text); }
+html[data-theme="light"] .dash2-colab-badge.b-white { background: #eef2f9; color: #56668a; }
+html[data-theme="light"] .dash2-section.sec-red .dash2-section-title { color: var(--red); }
+html[data-theme="light"] .dash2-section.sec-white .dash2-section-title { color: var(--muted); }
+html[data-theme="light"] .dash2-stat-card { box-shadow: 0 10px 24px -14px rgba(16,28,54,.55) !important; }
+html[data-theme="light"] .dash2-stat-card.stat-amber { background: linear-gradient(135deg, #2f7cf0 0%, #1558d6 100%); }
+html[data-theme="light"] .dash2-stat-card.stat-green { background: linear-gradient(135deg, #22b45a 0%, #15803d 100%); }
+html[data-theme="light"] .dash2-stat-card.stat-red { background: linear-gradient(135deg, #ef5a70 0%, #d3283f 100%); }
+html[data-theme="light"] .ft-filtro-btn.active,
+html[data-theme="light"] body .ft-filtro-btn.active { background: #1558d6; border-color: #1558d6; color: #fff; font-weight: 700; --b-top:#2f7cf0; --b-bot:#1558d6; --b-edge:#0f3f9c; }
+html[data-theme="light"] .ft-badge-count { background: #e8f0ff; color: #1249b0; border-color: #cddcf6; }
+html[data-theme="light"] .ftv-kpi-blue::before { background: var(--accent2); }
+html[data-theme="light"] .ftv-kpi-blue .ftv-kpi-val { color: var(--accent); }
+html[data-theme="light"] .colab-mgr-search { background: #fff; border-color: var(--border); color: var(--text); }
+html[data-theme="light"] .colab-mgr-filtro { background: #fff; border-color: var(--border); color: var(--muted); }
+html[data-theme="light"] .colab-mgr-filtro.active { background: #e8f0ff; border-color: #bcd0f4; color: #1249b0; }
+html[data-theme="light"] .gestao-subtabs { background: #fff; box-shadow: var(--sh-sm); }
+html[data-theme="light"] .gestao-subtab.active { background: #e8f0ff; color: #1249b0; border: 1px solid #cddcf6; box-shadow: none; }
+html[data-theme="light"] .gc-input,
+html[data-theme="light"] .gc-select,
+html[data-theme="light"] .gc-picker-btn { background: #fff; border-color: var(--border); color: var(--text); }
+html[data-theme="light"] th { background: #f6f8fc; color: var(--muted); }
+html[data-theme="light"] tr:hover td { background: #f8faff; }
+html[data-theme="light"] .gestao-posto-gps { color: var(--accent); border-color: #c7d6f3; }
+html[data-theme="light"] .gestao-posto-gps:hover { background: #eef4ff; }
+html[data-theme="light"] .gestao-posto-del { background: #fff; }
+html[data-theme="light"] .pj3d-overlay { background: rgba(16,28,54,.45); }
+html[data-theme="light"] .pj3d-box { background: #fff; border: 1px solid var(--border); box-shadow: 0 30px 70px -18px rgba(16,28,54,.45); }
+html[data-theme="light"] .pj3d-box::after { display: none; }
+html[data-theme="light"] .pj3d-titulo { color: var(--c2); text-shadow: none; }
+html[data-theme="light"] .pj3d-msg { color: #33415f; }
+html[data-theme="light"] .pj3d-msg strong { color: #0f1b33; }
+html[data-theme="light"] .pj3d-aviso { color: var(--c2); }
+html[data-theme="light"] .pj3d-btn-cancel { color: #1e3158; background: #fff; border: 1px solid #cbd6e8; box-shadow: 0 3px 0 #c3d0e6; }
+html[data-theme="light"] .pj3d-digitar label { color: var(--muted); }
+html[data-theme="light"] .pj3d-digitar input { background: #fff; color: #0f1b33; box-shadow: none; }
+html[data-theme="light"] #sync-toast { background: #fff; color: var(--text); border-color: var(--border); box-shadow: 0 18px 40px -12px rgba(16,28,54,.4); }
+html[data-theme="light"] .colab-form-label,
+html[data-theme="light"] .ft-modal-label,
+html[data-theme="light"] .rec-label,
+html[data-theme="light"] .kpi-blue .kpi-val,
+html[data-theme="light"] .gestao-acesso-role.usuario { color: #1249b0; }
+html[data-theme="light"] .ftv-chip-motivo { color: #1249b0; }
+html[data-theme="light"] .gestao-acesso-role.usuario { background: #e8f0ff; border-color: #cddcf6; }
+html[data-theme="light"] .colab-form-modal,
+html[data-theme="light"] .ft-modal,
+html[data-theme="light"] .face-modal { background: #fff; color: var(--text); }
+html[data-theme="light"] .colab-form-input,
+html[data-theme="light"] .colab-form-select { background: #fff; border-color: var(--border); color: var(--text); }
+html[data-theme="light"] .colab-form-close { background: #fff; border-color: var(--border); color: var(--muted); }
+
+/* ── Seletor de tema (claro/escuro): botões 3D ── */
+:root { --ts-track:#050b1a; --ts-top:#34e3ff; --ts-bot:#0ea5e9; --ts-edge:#005580; --ts-border:#7be8ff; --ts-on-text:#04111f; }
+html[data-theme="light"] { --ts-track:#e6edf8; --ts-top:#3d8bf5; --ts-bot:#1558d6; --ts-edge:#0f3f9c; --ts-border:#1558d6; --ts-on-text:#ffffff; }
+.theme-switch {
+  display: inline-flex; align-items: stretch; gap: 4px; padding: 4px; flex-shrink: 0;
+  border-radius: 14px; background: var(--ts-track); border: 1px solid var(--border);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.25);
+}
+.theme-switch button {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 36px; height: 34px; padding: 0 10px; border-radius: 10px;
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  font-family: var(--font-head); font-weight: 700; font-size: 13px; letter-spacing: .3px;
+  transition: transform .1s ease, box-shadow .1s ease, background .15s, color .15s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none;
+}
+.theme-switch button .ts-ico { font-size: 15px; line-height: 1; }
+.theme-switch button .ts-lbl { display: none; }
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button[aria-pressed="true"] {
+  color: var(--ts-on-text); background: linear-gradient(180deg, var(--ts-top), var(--ts-bot));
+  border-color: var(--ts-border);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 3px 0 var(--ts-edge), 0 7px 12px -6px rgba(0,0,0,.45);
+  transform: translateY(-1px);
+}
+.theme-switch button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 1px 0 var(--ts-edge); }
+.theme-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+/* estrutura da sidebar (vale nos dois temas) */
+header#main-header { height: 100vh; max-height: none; }
+.header-inner { padding: 24px 14px 16px; }
+.brand { display: contents; }
+.brand-logo { order: 0; margin-bottom: 10px; }
+.brand-text { order: 1; padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid var(--border2); }
+.tabs { gap: 3px; order: 2; }
+.header-right { order: 3; margin-top: auto; }
+.theme-switch { order: -1; }
+#ponto-instrucao { text-align: left !important; }
+.desktop-ponto-right:not(:has(#posto-selector:not([style*="display:none"]))) {
+  background: transparent; box-shadow: none; border: 2px dashed var(--border);
+  min-height: 200px; display: flex; align-items: center; justify-content: center;
+}
+.desktop-ponto-right:not(:has(#posto-selector:not([style*="display:none"])))::before {
+  content: '👈  Selecione um colaborador para registrar o ponto';
+  color: var(--muted); font-weight: 600; font-size: 14px; text-align: center; padding: 24px;
+}
+.ponto-btns { grid-template-columns: 1fr !important; gap: 12px; margin-top: 18px; }
+.btn-ponto { padding: 20px 18px; font-size: 21px; flex-direction: row; justify-content: center; gap: 12px; border-radius: 14px; }
+.btn-ponto .icon { font-size: 28px; }
+.colab-mgr-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)) !important; gap: 18px; }
+.colab-card-actions { flex-wrap: wrap; }
+.colab-card-btn { flex: 1 1 auto; white-space: nowrap; }
+.dash2-refresh-btn { width: auto; padding: 9px 20px; }
+/* seletor de tema ocupa a largura da sidebar, com rótulos */
+.theme-switch { width: 100%; }
+.theme-switch button { flex: 1; height: 38px; }
+.theme-switch button .ts-lbl { display: inline; }
+html[data-theme="dark"] .desktop-topbar { background: rgba(6,13,31,.88); border-bottom: 1px solid var(--border); box-shadow: none; }
+
+html[data-theme="light"] header#main-header { background: #ffffff; border-right: 1px solid var(--border); border-bottom: none; box-shadow: 6px 0 24px -14px rgba(16,28,54,.18); }
+html[data-theme="light"] body .tab-btn {
+  background: transparent; border: 0 !important; box-shadow: none; transform: none;
+  color: #3d4d6b; font-size: 14px; font-weight: 600; border-radius: 10px;
+  padding: 11px 14px; min-height: 42px; position: relative;
+}
+html[data-theme="light"] body .tab-btn:hover { background: #f1f5fc; color: #0b2a63; transform: none; box-shadow: none; }
+html[data-theme="light"] body .tab-btn.active,
+html[data-theme="light"] body .tab-btn.admin-tab.active {
+  background: #e8f0ff !important; color: #1249b0 !important;
+  border: 0 !important; box-shadow: none !important; transform: none !important;
+}
+html[data-theme="light"] body .tab-btn.active::before {
+  display: block; content: ''; position: absolute; left: 0; top: 9px; bottom: 9px;
+  width: 3px; height: auto; right: auto; border-radius: 3px; filter: none; background: var(--accent);
+}
+html[data-theme="light"] .tab-divider { color: #8493b0; border-top: 1px solid var(--border2); }
+html[data-theme="light"] .header-right { border-top: 1px solid var(--border2); }
+html[data-theme="light"] .desktop-topbar { background: rgba(255,255,255,.92); border-bottom: 1px solid var(--border); box-shadow: var(--sh-sm); }
+html[data-theme="light"] .dtb-status { background: #fff; color: var(--muted); }
+html[data-theme="light"] #dtb-time { color: var(--accent); }
+html[data-theme="light"] #ponto-instrucao { color: var(--text) !important; }
+html[data-theme="light"] .desktop-ponto-right:not(:has(#posto-selector:not([style*="display:none"]))) { border-color: #c9d5ea; }
+html[data-theme="light"] .btn-ponto.destaque-3d:not(:disabled) {
+  animation: none; transform: none; filter: none;
+  box-shadow: 0 0 0 4px rgba(21,88,214,.16), 0 14px 28px -12px rgba(16,28,54,.5);
+}
+html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; filter: saturate(.6); transform: none; }
+}
 </style>
 </head>
 <body>
@@ -4323,6 +4572,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent) !importa
         <p><span style="color:#7ab3cc">INOVAÇÃO QUE CONECTA.</span><span style="color:#00d4ffcc"> TECNOLOGIA QUE TRANSFORMA.</span></p>
       </div>
       <div class="header-right">
+        <div class="theme-switch" role="group" aria-label="Tema da tela">
+          <button type="button" data-tema="claro" aria-pressed="false" title="Tema claro" onclick="alternarTema('claro')"><span class="ts-ico">☀️</span><span class="ts-lbl">Claro</span></button>
+          <button type="button" data-tema="escuro" aria-pressed="false" title="Tema escuro" onclick="alternarTema('escuro')"><span class="ts-ico">🌙</span><span class="ts-lbl">Escuro</span></button>
+        </div>
         <button id="btn-instalar-app" class="btn-instalar" onclick="instalarApp()" style="display:none;border-radius:8px;padding:8px 14px;font-family:var(--font-head);font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap">
           📲 Instalar App
         </button>
@@ -7058,6 +7311,34 @@ function _isDesktopViewport() {
     && window.matchMedia('(hover: hover)').matches
     && window.matchMedia('(pointer: fine)').matches;
 }
+// ─── TEMA CLARO / ESCURO ──────────────────────────────────────────────────
+// O atributo data-theme é definido no <head> antes da tela aparecer; aqui só
+// sincronizamos os botões, a cor da barra do navegador e o gráfico.
+function _temaAtual() {
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'claro' : 'escuro';
+}
+function aplicarTema(tema, salvar) {
+  const claro = tema === 'claro';
+  document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
+  if (salvar) { try { localStorage.setItem('pj_tema', tema); } catch (e) {} }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', claro ? '#ffffff' : '#00d4ff');
+  document.querySelectorAll('.theme-switch button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.tema === tema));
+  });
+  try {
+    const dash = document.getElementById('tab-dashboard');
+    if (dash && dash.classList.contains('active')) renderDashboard();
+  } catch (e) {}
+}
+function alternarTema(tema) { aplicarTema(tema, true); }
+function _graficoCores() {
+  return _temaAtual() === 'claro'
+    ? { grid: '#1558d614', texto: '#56668a' }
+    : { grid: '#16a34a0e', texto: '#92856a' };
+}
+aplicarTema(_temaAtual(), false);
+
 function _aplicarLayoutDesktop() {
   const header = document.getElementById('main-header');
   if (!header || header.style.display === 'none') return; // ainda não logado
@@ -8236,8 +8517,8 @@ function renderDashChart(regHoje) {
         label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}`
       }}},
       scales: {
-        x: { grid: { color: '#16a34a0e' }, ticks: { color: '#92856a', font: { family: 'IBM Plex Mono', size: 11 } } },
-        y: { grid: { color: '#16a34a0e' }, ticks: { color: '#92856a', font: { family: 'IBM Plex Mono', size: 11 }, stepSize: 1 }, beginAtZero: true }
+        x: { grid: { color: _graficoCores().grid }, ticks: { color: _graficoCores().texto, font: { family: 'IBM Plex Mono', size: 11 } } },
+        y: { grid: { color: _graficoCores().grid }, ticks: { color: _graficoCores().texto, font: { family: 'IBM Plex Mono', size: 11 }, stepSize: 1 }, beginAtZero: true }
       }
     }
   });
