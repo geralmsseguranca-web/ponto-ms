@@ -37,6 +37,7 @@
 
   try {
     const app = initializeApp(firebaseConfig);
+    window._fbApp = app;
     const db  = getDatabase(app);
 
     window._db         = db;
@@ -84,6 +85,60 @@
     window._firebaseReady = false;
     window.dispatchEvent(new Event('firebaseReady'));
   }
+
+  // ── LOGIN / CADASTRO COM GOOGLE ──────────────────────────────────────────
+  // O módulo de autenticação só é baixado quando a pessoa toca em "Google".
+  // A sessão do sistema continua sendo a do próprio app: o Google serve apenas
+  // para provar quem é a pessoa (uid + e-mail verificado) e depois saímos dele.
+  const _AUTH_URL = "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+  const _authMod = () => import(_AUTH_URL);
+  const _identidadeGoogle = (u) => ({
+    uid: u.uid,
+    email: String(u.email || '').trim().toLowerCase(),
+    emailVerificado: !!u.emailVerified,
+    nome: u.displayName || '',
+    foto: u.photoURL || ''
+  });
+  window._googleSignIn = async function (modo) {
+    if (!window._fbApp) throw { code: 'auth/app-not-initialized' };
+    const A = await _authMod();
+    const auth = A.getAuth(window._fbApp);
+    auth.languageCode = 'pt-BR';
+    const provider = new A.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      const cred = await A.signInWithPopup(auth, provider);
+      const id = _identidadeGoogle(cred.user);
+      try { await A.signOut(auth); } catch (e) {}
+      return id;
+    } catch (e) {
+      const c = e && e.code;
+      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') {
+        // PWA/navegadores que bloqueiam pop-up: volta pela mesma página
+        sessionStorage.setItem('pj_google_modo', modo || 'login');
+        await A.signInWithRedirect(auth, provider);
+        return null;
+      }
+      throw e;
+    }
+  };
+  window.addEventListener('load', async () => {
+    const modo = sessionStorage.getItem('pj_google_modo');
+    if (!modo || !window._fbApp) return;
+    sessionStorage.removeItem('pj_google_modo');
+    try {
+      const A = await _authMod();
+      const auth = A.getAuth(window._fbApp);
+      const res = await A.getRedirectResult(auth);
+      if (res && res.user) {
+        const id = _identidadeGoogle(res.user);
+        try { await A.signOut(auth); } catch (e) {}
+        window.dispatchEvent(new CustomEvent('googleRetorno', { detail: { id, modo } }));
+      }
+    } catch (e) {
+      window.dispatchEvent(new CustomEvent('googleRetorno', { detail: { erro: (e && e.code) || (e && e.message) || 'erro', modo } }));
+    }
+  });
 </script>
 
 <style>
@@ -3720,6 +3775,41 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent) !importa
 }
 
 
+/* ── Backup (Gestão) ── */
+.bk-status { font-size: 14px; line-height: 1.6; color: var(--text); margin-bottom: 10px; }
+.bk-nota { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin: 0 0 14px; }
+.bk-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.bk-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 14px; cursor: pointer; }
+.bk-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface2); margin-bottom: 8px; flex-wrap: wrap; }
+.bk-row-info { flex: 1; min-width: 200px; }
+.bk-row-data { font-family: var(--font-head); font-weight: 700; font-size: 14px; color: var(--text); }
+.bk-row-meta { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+.bk-tag { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; padding: 2px 8px;
+  border-radius: 999px; border: 1px solid var(--border); color: var(--accent); margin-left: 6px; vertical-align: middle; }
+.bk-vazio { text-align: center; color: var(--muted); font-size: 13px; padding: 14px; }
+.bk-file { width: 100%; font-size: 13px; color: var(--muted); }
+
+/* ── Entrar / cadastrar com Google ── */
+.g-sep { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; color: #6f86ad; font-size: 12px; letter-spacing: .5px; }
+.g-sep::before, .g-sep::after { content: ''; flex: 1; height: 1px; background: #22407a; }
+.btn-google {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 48px; border-radius: 12px; border: 1px solid #dadce0; background: #ffffff; color: #1f1f1f;
+  font-family: var(--font-head); font-weight: 700; font-size: 16px; letter-spacing: .3px; cursor: pointer;
+  box-shadow: 0 3px 0 #b8bcc4, 0 10px 18px -10px rgba(0,0,0,.6);
+  transition: transform .1s ease, box-shadow .1s ease, background .15s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.btn-google:hover { background: #f8f9fa; }
+.btn-google:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8bcc4; }
+.btn-google:disabled { opacity: .65; cursor: wait; transform: none; }
+.btn-google .g-logo { width: 20px; height: 20px; flex-shrink: 0; }
+.wiz-google { margin-bottom: 6px; }
+.wiz-google-ok { margin-bottom: 16px; background: #0b2a24; border: 1px solid #22c55e66; color: #bff7d0; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.wiz-google-ok button { background: none; border: 0; color: #7dd3fc; cursor: pointer; text-decoration: underline; font-size: 12px; margin-left: 8px; }
+#wiz-email[readonly] { opacity: .8; cursor: not-allowed; }
+
 /* ══════════════════════════════════════════════════════════════════
    TEMA CLARO / ESCURO
    • Tema escuro = visual original (padrão no celular).
@@ -3805,13 +3895,13 @@ html[data-theme="light"] .btn-saida:hover:not(:disabled) { box-shadow: inset 0 2
 html[data-theme="light"] .btn-entrada:disabled,
 html[data-theme="light"] .btn-saida:disabled { box-shadow: inset 0 2px 0 #ffffff33, 0 4px 0 var(--b-edge); }
 html[data-theme="light"] .btn-ponto:disabled { opacity: .5; }
-html[data-theme="light"] :is(.btn-rec-fechar,.btn-wiz-back,.btn-cancel,.btn-clear,.btn-ponto-acao,.btn-page,.colab-card-btn,.colab-form-btn-cancel,.ft-filtro-btn,.ft-btn,.pj-confirm-btn-cancelar,.ftv-btn-atualizar,.ftv-btn,.gc-btn-cancel,.dash2-refresh-btn,.b3d-neutral) { --b-top:#ffffff; --b-bot:#f1f5fb; --b-edge:#c3d0e6; color:#1e3158; border:1px solid #cbd6e8; }
-html[data-theme="light"] :is(.btn-rec-buscar,.btn-rec-usar,.btn-wiz-next,.btn-wiz-criar,.btn-wiz-entrar,.colab-mgr-btn-novo,.colab-form-btn-save,.gc-btn-save,.ftv-btn-excel,.btn-export-xlsx,.dash-feed-btn-csv,.b3d-green) { --b-top:#2fcf6a; --b-bot:#16a34a; --b-edge:#0f7a37; color:#fff; }
+html[data-theme="light"] :is(.btn-cancel,.btn-clear,.btn-ponto-acao,.btn-page,.colab-card-btn,.colab-form-btn-cancel,.ft-filtro-btn,.ft-btn,.pj-confirm-btn-cancelar,.ftv-btn-atualizar,.ftv-btn,.gc-btn-cancel,.dash2-refresh-btn,.b3d-neutral) { --b-top:#ffffff; --b-bot:#f1f5fb; --b-edge:#c3d0e6; color:#1e3158; border:1px solid #cbd6e8; }
+html[data-theme="light"] :is(.colab-mgr-btn-novo,.colab-form-btn-save,.gc-btn-save,.ftv-btn-excel,.btn-export-xlsx,.dash-feed-btn-csv,.b3d-green) { --b-top:#2fcf6a; --b-bot:#16a34a; --b-edge:#0f7a37; color:#fff; }
 html[data-theme="light"] :is(.btn-camera,.btn-instalar,.b3d-cyan) { --b-top:#4a97f7; --b-bot:#1d6fe0; --b-edge:#1553b0; color:#fff; }
-html[data-theme="light"] :is(.btn-primeiro-acesso,.b3d-blue) { --b-top:#2f7cf0; --b-bot:#1558d6; --b-edge:#0f3f9c; color:#fff; }
+html[data-theme="light"] :is(.b3d-blue) { --b-top:#2f7cf0; --b-bot:#1558d6; --b-edge:#0f3f9c; color:#fff; }
 html[data-theme="light"] :is(.btn-export-pdf,.dash-feed-btn-pdf,.ftv-btn-pdf,.ftv-busca-btn-pdf,.b3d-red) { --b-top:#f2677c; --b-bot:#d3283f; --b-edge:#9d1a2d; color:#fff; }
 html[data-theme="light"] :is(.btn-ponto-excluir,.colab-form-btn-del,.pj-confirm-btn-confirmar,.b3d-soft) { --b-top:#fff4f6; --b-bot:#ffe3e8; --b-edge:#efb0bb; color:#c0283f; border:1px solid #f1b3bd; }
-html[data-theme="light"] :is(.btn-rec-fechar,.btn-wiz-back,.btn-cancel,.btn-clear,.btn-ponto-acao,.btn-page,.colab-card-btn,.colab-form-btn-cancel,.ft-filtro-btn,.ft-btn,.pj-confirm-btn-cancelar,.ftv-btn-atualizar,.ftv-btn,.gc-btn-cancel,.dash2-refresh-btn,.b3d-neutral,.btn-rec-buscar,.btn-rec-usar,.btn-wiz-next,.btn-wiz-criar,.btn-wiz-entrar,.colab-mgr-btn-novo,.colab-form-btn-save,.gc-btn-save,.ftv-btn-excel,.btn-export-xlsx,.dash-feed-btn-csv,.b3d-green,.btn-camera,.btn-instalar,.b3d-cyan,.btn-primeiro-acesso,.b3d-blue,.btn-export-pdf,.dash-feed-btn-pdf,.ftv-btn-pdf,.ftv-busca-btn-pdf,.b3d-red,.btn-ponto-excluir,.colab-form-btn-del,.pj-confirm-btn-confirmar,.b3d-soft) {
+html[data-theme="light"] :is(.btn-cancel,.btn-clear,.btn-ponto-acao,.btn-page,.colab-card-btn,.colab-form-btn-cancel,.ft-filtro-btn,.ft-btn,.pj-confirm-btn-cancelar,.ftv-btn-atualizar,.ftv-btn,.gc-btn-cancel,.dash2-refresh-btn,.b3d-neutral,.colab-mgr-btn-novo,.colab-form-btn-save,.gc-btn-save,.ftv-btn-excel,.btn-export-xlsx,.dash-feed-btn-csv,.b3d-green,.btn-camera,.btn-instalar,.b3d-cyan,.b3d-blue,.btn-export-pdf,.dash-feed-btn-pdf,.ftv-btn-pdf,.ftv-busca-btn-pdf,.b3d-red,.btn-ponto-excluir,.colab-form-btn-del,.pj-confirm-btn-confirmar,.b3d-soft) {
   box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 3px 0 var(--b-edge), 0 8px 14px -8px rgba(16,28,54,.4);
 }
 html[data-theme="light"] .colab-card-btn:hover { background: #eef4ff; }
@@ -3875,6 +3965,25 @@ html[data-theme="light"] .face-modal { background: #fff; color: var(--text); }
 html[data-theme="light"] .colab-form-input,
 html[data-theme="light"] .colab-form-select { background: #fff; border-color: var(--border); color: var(--text); }
 html[data-theme="light"] .colab-form-close { background: #fff; border-color: var(--border); color: var(--muted); }
+
+/* Login, cadastro e recuperação de senha são telas escuras próprias: o tema claro não mexe nelas */
+html[data-theme="light"] #login-screen,
+html[data-theme="light"] #tela-cadastro,
+html[data-theme="light"] #modal-recuperar-senha,
+html[data-theme="light"] #primeiro-acesso-link {
+  color-scheme: dark;
+  --bg:#060d1f; --surface:#0e1a36; --surface2:#050b1a; --border:#22407a; --border2:#00d4ff1a;
+  --accent:#00d4ff; --accent2:#0ea5e9; --green:#22c55e; --green-bg:#0b2a24; --red:#ff5470; --red-bg:#3a1220;
+  --text:#eaf1ff; --muted:#8ea2c4; --muted2:#243a63; --gold:#fbbf24;
+}
+html[data-theme="light"] #login-screen input,
+html[data-theme="light"] #login-screen select,
+html[data-theme="light"] #tela-cadastro input,
+html[data-theme="light"] #tela-cadastro select,
+html[data-theme="light"] #modal-recuperar-senha input { color-scheme: dark; box-shadow: none; }
+html[data-theme="light"] #login-screen .login-input:focus,
+html[data-theme="light"] #tela-cadastro .wiz-input:focus { box-shadow: 0 0 0 3px rgba(0,212,255,.15); }
+html[data-theme="light"] #tela-cadastro .btn-wiz-back { color: var(--text); }
 
 /* ── Seletor de tema (claro/escuro): botões 3D ── */
 :root { --ts-track:#050b1a; --ts-top:#34e3ff; --ts-bot:#0ea5e9; --ts-edge:#005580; --ts-border:#7be8ff; --ts-on-text:#04111f; }
@@ -4274,6 +4383,9 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
 
         <button class="btn-login" id="btn-entrar" onclick="fazerLogin()">ENTRAR →</button>
 
+        <div class="g-sep"><span>ou</span></div>
+        <button type="button" class="btn-google" id="btn-google-login" onclick="googleEntrar()"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Entrar com Google</span></button>
+
         <!-- Links inferiores -->
         <div class="login-links">
           <div class="login-link">
@@ -4356,6 +4468,11 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
 
     <!-- STEP 1: Dados Pessoais -->
     <div id="wiz-step-1">
+      <div class="wiz-google" id="wiz-google-box">
+        <button type="button" class="btn-google" id="btn-google-cadastro" onclick="googleCadastro()"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Cadastrar com Google</span></button>
+        <div class="wiz-google-ok" id="wiz-google-ok" style="display:none"></div>
+        <div class="g-sep" id="wiz-google-sep"><span>ou preencha manualmente</span></div>
+      </div>
       <div class="wiz-section-title">DADOS PESSOAIS</div>
       <div class="wiz-field">
         <label class="wiz-label" for="wiz-nome">NOME COMPLETO <span class="req">*</span></label>
@@ -4496,6 +4613,7 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
           ⚠️ <strong>Guarde essas credenciais!</strong> Esta tela não aparecerá novamente. Se perder o acesso, solicite ao administrador.<br>
           🔑 Sua <strong>senha</strong> é sempre os <strong>6 primeiros números do seu CPF</strong>.
         </div>
+        <div class="wiz-alerta-box" id="wiz-google-sucesso" style="display:none">✅ Sua conta <strong>Google</strong> foi vinculada. Da próxima vez, é só tocar em <strong>Entrar com Google</strong> na tela inicial.</div>
         <button class="btn-wiz-entrar" onclick="wizEntrarAgora()">🔓 Entrar agora</button>
       </div>
     </div>
@@ -5387,6 +5505,7 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
       <button class="gestao-subtab"        onclick="gestaoShowSub('motivos',this)">📝 Motivos</button>
       <button class="gestao-subtab"        onclick="gestaoShowSub('acessos',this)">🔑 Acessos</button>
       <button class="gestao-subtab"        onclick="gestaoShowSub('relatorio',this)">📊 Relatório</button>
+      <button class="gestao-subtab"        onclick="gestaoShowSub('backup',this)">💾 Backup</button>
     </div>
 
     <!-- ─── SUB: CADASTRO ─── -->
@@ -5584,6 +5703,37 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
         <div id="gestao-acesso-vazio" style="text-align:center;padding:32px;color:var(--muted);font-size:13px;display:none">
           🔑 Nenhum usuário cadastrado
         </div>
+      </div>
+    </div>
+
+    <!-- ─── SUB: BACKUP ─── -->
+    <div class="gestao-section" id="gestao-backup">
+      <div class="gc-card">
+        <div class="gc-card-titulo">💾 BACKUP DIÁRIO AUTOMÁTICO</div>
+        <div class="bk-status" id="bk-status">Carregando…</div>
+        <p class="bk-nota">O sistema cria <strong>1 cópia por dia</strong> na nuvem (na primeira vez que um administrador abre o app no dia) e guarda os últimos <strong>30 dias</strong>. Colaboradores, usuários, registros de ponto, FTs e postos (com o GPS) entram na cópia. As fotos dos pontos não entram nas cópias diárias, porque já são apagadas após 30 dias pela retenção.</p>
+        <div class="bk-acoes">
+          <button class="gc-btn-save" id="bk-btn-agora" onclick="backupAgora()">💾 Fazer backup agora</button>
+        </div>
+      </div>
+
+      <div class="gc-card">
+        <div class="gc-card-titulo">⬇️ BAIXAR PARA O COMPUTADOR</div>
+        <label class="bk-check"><input type="checkbox" id="bk-fotos"/> Incluir as fotos dos pontos (arquivo bem maior)</label>
+        <div class="bk-acoes">
+          <button class="gc-btn-cancel" onclick="backupBaixar()">⬇️ Baixar backup (.json)</button>
+        </div>
+      </div>
+
+      <div class="gc-card">
+        <div class="gc-card-titulo">☁️ CÓPIAS NA NUVEM</div>
+        <div id="bk-lista"><div class="bk-vazio">Carregando…</div></div>
+      </div>
+
+      <div class="gc-card">
+        <div class="gc-card-titulo">📂 RESTAURAR DE UM ARQUIVO</div>
+        <p class="bk-nota">Escolha um arquivo .json baixado por esta tela. Antes de restaurar, uma cópia de segurança do estado atual é criada automaticamente.</p>
+        <input type="file" class="bk-file" id="bk-arquivo" accept=".json,application/json" onchange="backupArquivoEscolhido(this)"/>
       </div>
     </div>
 
@@ -6097,6 +6247,7 @@ function loadData() {
       const tabHist = document.getElementById('tab-historico');
       if (tabHist && tabHist.classList.contains('active')) renderHistorico();
       limparFotosAntigas(); // fire-and-forget — respeita throttle interno de 24h
+      backupDiarioAutomatico(); // fire-and-forget — 1 cópia por dia (só admin)
     });
 
     const u3 = window._fbOnValue(window._fbRef(window._db,'usuarios'), snap => {
@@ -7085,6 +7236,305 @@ function verFotoPontoPorId(id) {
 function fecharFotoPonto() {
   document.getElementById('foto-ponto-overlay').style.display = 'none';
 }
+
+// ─── BACKUP DIÁRIO ─────────────────────────────────────────────────────────
+// 1 cópia por dia em  backups/AAAA-MM-DD  (+ resumo em backups_index/AAAA-MM-DD).
+// Roda sozinho na primeira abertura do dia por um administrador. Também cria
+// cópias de segurança antes de restaurar e antes de apagar dados.
+const BACKUP_CAMINHOS = ['colaboradores', 'usuarios', 'registros', 'fts', 'postos'];
+const BACKUP_RETENCAO_DIAS = 30;     // cópias diárias guardadas
+const BACKUP_RETENCAO_OUTRAS = 15;   // manuais e de segurança guardadas
+const BACKUP_VERSAO = 1;
+let _backupEmAndamento = false;
+
+function _backupPad(n) { return String(n).padStart(2, '0'); }
+function _backupChaveHoje() {
+  const d = new Date();
+  return d.getFullYear() + '-' + _backupPad(d.getMonth() + 1) + '-' + _backupPad(d.getDate());
+}
+function _backupHMS() {
+  const d = new Date();
+  return _backupPad(d.getHours()) + _backupPad(d.getMinutes()) + _backupPad(d.getSeconds());
+}
+function _backupSemFotos(nome, valor) {
+  if (nome !== 'registros' || !valor || typeof valor !== 'object') return valor;
+  const tira = r => { if (r && typeof r === 'object') { const { foto, ...resto } = r; return resto; } return r; };
+  if (Array.isArray(valor)) return valor.map(tira);
+  const out = {};
+  Object.keys(valor).forEach(k => { out[k] = tira(valor[k]); });
+  return out;
+}
+function _backupConta(v) {
+  if (!v) return 0;
+  return Array.isArray(v) ? v.filter(Boolean).length : Object.keys(v).length;
+}
+function _backupContagens(dados) {
+  const n = {};
+  BACKUP_CAMINHOS.forEach(c => { n[c] = _backupConta(dados[c]); });
+  return n;
+}
+async function _backupLerNuvem(incluirFotos) {
+  const dados = {};
+  for (const c of BACKUP_CAMINHOS) {
+    const snap = await window._fbGet(window._fbRef(window._db, c));
+    const v = snap.exists() ? snap.val() : null;
+    if (v !== null && v !== undefined) dados[c] = incluirFotos ? v : _backupSemFotos(c, v);
+  }
+  return dados;
+}
+
+async function backupCriar(motivo, chave) {
+  if (!(window._firebaseReady && window._db)) throw new Error('sem conexão com o servidor');
+  chave = chave || _backupChaveHoje();
+  const dados = await _backupLerNuvem(false);
+  const base = 'backups/' + chave;
+  await window._fbRemove(window._fbRef(window._db, base)); // recria limpo se já existir
+  for (const c of BACKUP_CAMINHOS) {
+    if (dados[c] !== undefined) await window._fbSet(window._fbRef(window._db, base + '/' + c), dados[c]);
+  }
+  const meta = {
+    chave, criadoEm: Date.now(), motivo: motivo || 'diario', versao: BACKUP_VERSAO,
+    criadoPor: (currentUser && (currentUser.nome || currentUser.login)) || '',
+    contagens: _backupContagens(dados)
+  };
+  // o resumo é gravado por último: só aparece na lista uma cópia que terminou por completo
+  await window._fbSet(window._fbRef(window._db, 'backups_index/' + chave), meta);
+  return meta;
+}
+
+async function backupLimparAntigos() {
+  const snap = await window._fbGet(window._fbRef(window._db, 'backups_index'));
+  if (!snap.exists()) return;
+  const chaves = Object.keys(snap.val()).sort();
+  const ehDiaria = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
+  const diarias = chaves.filter(ehDiaria);
+  const outras  = chaves.filter(k => !ehDiaria(k));
+  const apagar = [
+    ...diarias.slice(0, Math.max(0, diarias.length - BACKUP_RETENCAO_DIAS)),
+    ...outras.slice(0, Math.max(0, outras.length - BACKUP_RETENCAO_OUTRAS))
+  ];
+  for (const k of apagar) {
+    await window._fbRemove(window._fbRef(window._db, 'backups_index/' + k)); // some da lista primeiro
+    await window._fbRemove(window._fbRef(window._db, 'backups/' + k));
+  }
+}
+
+async function backupDiarioAutomatico() {
+  try {
+    if (!window._firebaseReady || !window._db) return;
+    if (!currentUser || currentUser.role !== 'admin') return;
+    if (_backupEmAndamento) return;
+    const hoje = _backupChaveHoje();
+    if (localStorage.getItem('ms_ultimo_backup') === hoje) return;
+    _backupEmAndamento = true;
+    const ja = await window._fbGet(window._fbRef(window._db, 'backups_index/' + hoje));
+    if (!ja.exists()) {
+      await backupCriar('diario', hoje);
+      console.log('[backup] cópia diária criada: ' + hoje);
+      try { await backupLimparAntigos(); } catch (e) { console.warn('[backup] limpeza:', e.message); }
+    }
+    localStorage.setItem('ms_ultimo_backup', hoje);
+    const painel = document.getElementById('gestao-backup');
+    if (painel && painel.classList.contains('active')) backupRenderPainel();
+  } catch (e) {
+    console.warn('[backup diário]', e.message);
+  } finally {
+    _backupEmAndamento = false;
+  }
+}
+
+// Cria uma cópia antes de uma ação que apaga dados. Retorna true para seguir.
+async function backupDeSegurancaAntes(rotulo) {
+  try {
+    if (!(window._firebaseReady && window._db)) return true;
+    mostrarSyncToast('💾 Criando backup de segurança…', 'gold');
+    await backupCriar(rotulo, _backupChaveHoje() + '_' + rotulo + '-' + _backupHMS());
+    return true;
+  } catch (e) {
+    return await pjConfirm(
+      'Não foi possível criar o backup de segurança (' + esc(e.message) + ').<br><br>Deseja continuar <strong>sem backup</strong>?',
+      { html: true, tipo: 'perigo', titulo: 'Backup de segurança falhou', icone: '💾', textoOk: 'Continuar sem backup' }
+    );
+  }
+}
+
+async function backupAgora() {
+  const btn = document.getElementById('bk-btn-agora');
+  if (!(window._firebaseReady && window._db)) {
+    pjAlert('Sem conexão com o servidor. Conecte-se à internet para fazer o backup.', { tipo: 'aviso', titulo: 'Sem conexão' });
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando…'; }
+  try {
+    await backupCriar('manual', _backupChaveHoje() + '_manual-' + _backupHMS());
+    try { await backupLimparAntigos(); } catch (e) {}
+    mostrarSyncToast('✅ Backup criado!', 'green');
+  } catch (e) {
+    pjAlert('Não foi possível criar o backup: ' + esc(e.message) + '.<br>Verifique a conexão e as permissões do Firebase para os caminhos <strong>backups</strong> e <strong>backups_index</strong>.', { html: true, tipo: 'erro', titulo: 'Falha no backup' });
+  }
+  if (btn) { btn.disabled = false; btn.textContent = '💾 Fazer backup agora'; }
+  backupRenderPainel();
+}
+
+async function backupBaixar() {
+  if (!(window._firebaseReady && window._db)) {
+    pjAlert('Sem conexão com o servidor. Conecte-se à internet para baixar o backup.', { tipo: 'aviso', titulo: 'Sem conexão' });
+    return;
+  }
+  const incluirFotos = !!(document.getElementById('bk-fotos') || {}).checked;
+  try {
+    mostrarSyncToast('💾 Preparando o arquivo…', 'gold');
+    const dados = await _backupLerNuvem(incluirFotos);
+    const locais = {};
+    try { const m = localStorage.getItem('ms_motivos_ft'); if (m) locais.ms_motivos_ft = m; } catch (e) {}
+    const pacote = {
+      sistema: 'PJ Ponto', versao: BACKUP_VERSAO, criadoEm: Date.now(),
+      criadoPor: (currentUser && (currentUser.nome || currentUser.login)) || '',
+      incluiFotos: incluirFotos, contagens: _backupContagens(dados), dados, locais
+    };
+    const blob = new Blob([JSON.stringify(pacote)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'pj-ponto-backup-' + _backupChaveHoje() + '-' + _backupHMS().slice(0, 4) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    mostrarSyncToast('✅ Backup baixado!', 'green');
+  } catch (e) {
+    pjAlert('Não foi possível gerar o arquivo: ' + esc(e.message), { html: true, tipo: 'erro', titulo: 'Falha no download' });
+  }
+}
+
+async function backupArquivoEscolhido(input) {
+  const arq = input.files && input.files[0];
+  input.value = '';
+  if (!arq) return;
+  try {
+    const pacote = JSON.parse(await arq.text());
+    if (!pacote || pacote.sistema !== 'PJ Ponto' || !pacote.dados || typeof pacote.dados !== 'object') {
+      throw new Error('este arquivo não é um backup do PJ Ponto');
+    }
+    await backupRestaurar({ dados: pacote.dados, locais: pacote.locais || null, nome: arq.name });
+  } catch (e) {
+    pjAlert('Arquivo inválido: ' + esc(e.message) + '.', { html: true, tipo: 'erro', titulo: 'Não foi possível ler o arquivo' });
+  }
+}
+
+async function backupRestaurar(origem) {
+  if (!currentUser || currentUser.role !== 'admin') return;
+  if (!(window._firebaseReady && window._db)) {
+    pjAlert('Sem conexão com o servidor. Conecte-se à internet para restaurar.', { tipo: 'aviso', titulo: 'Sem conexão' });
+    return;
+  }
+  let dados, locais = null, rotulo;
+  try {
+    if (typeof origem === 'string') {
+      const snap = await window._fbGet(window._fbRef(window._db, 'backups/' + origem));
+      if (!snap.exists()) throw new Error('cópia não encontrada');
+      dados = snap.val(); rotulo = 'a cópia de ' + origem;
+    } else {
+      dados = origem.dados; locais = origem.locais; rotulo = 'o arquivo ' + (origem.nome || '');
+    }
+  } catch (e) {
+    pjAlert('Não foi possível abrir a cópia: ' + esc(e.message), { html: true, tipo: 'erro' });
+    return;
+  }
+  const n = _backupContagens(dados);
+  if (!n.usuarios) {
+    pjAlert('Esta cópia não tem nenhum usuário. Por segurança, ela não será restaurada (ninguém conseguiria entrar no sistema).', { tipo: 'erro', titulo: 'Cópia incompleta' });
+    return;
+  }
+  const ok = await pjConfirm(
+    'Restaurar <strong>' + esc(rotulo) + '</strong>?<br><br>' +
+    'Isto <strong>substitui os dados atuais</strong> por:<br>' +
+    '👥 ' + n.colaboradores + ' colaborador(es) · 🕐 ' + n.registros + ' registro(s) de ponto<br>' +
+    '🧾 ' + n.fts + ' FT(s) · 📍 ' + n.postos + ' posto(s) · 🔑 ' + n.usuarios + ' usuário(s)<br><br>' +
+    'Antes, uma cópia de segurança do estado atual é criada automaticamente.',
+    { html: true, tipo: 'perigo', titulo: 'Restaurar backup?', icone: '♻️', textoOk: 'Restaurar',
+      digitar: 'RESTAURAR', aviso: 'Os dados atuais serão substituídos.' }
+  );
+  if (!ok) return;
+  if (!(await backupDeSegurancaAntes('pre-restauracao'))) return;
+
+  mostrarSyncToast('♻️ Restaurando…', 'gold');
+  // fotos atuais dos pontos são preservadas (as cópias diárias não têm fotos)
+  const fotosAtuais = {};
+  try {
+    const s = await window._fbGet(window._fbRef(window._db, 'registros'));
+    const v = s.exists() ? s.val() : null;
+    if (v && !Array.isArray(v)) Object.keys(v).forEach(k => { if (v[k] && v[k].foto) fotosAtuais[k] = v[k].foto; });
+  } catch (e) {}
+  let erros = 0;
+  for (const c of BACKUP_CAMINHOS) {
+    try {
+      let valor = dados[c] === undefined ? null : dados[c];
+      if (c === 'registros' && valor && !Array.isArray(valor)) {
+        valor = Object.assign({}, valor);
+        Object.keys(valor).forEach(k => {
+          if (valor[k] && !valor[k].foto && fotosAtuais[k]) valor[k] = Object.assign({}, valor[k], { foto: fotosAtuais[k] });
+        });
+      }
+      await window._fbSet(window._fbRef(window._db, c), valor);
+    } catch (e) { erros++; console.warn('[restaurar] ' + c + ':', e.message); }
+  }
+  try {
+    if (locais && typeof locais.ms_motivos_ft === 'string' && Array.isArray(JSON.parse(locais.ms_motivos_ft))) {
+      localStorage.setItem('ms_motivos_ft', locais.ms_motivos_ft);
+    }
+  } catch (e) {}
+  if (erros === 0) mostrarSyncToast('✅ Backup restaurado!', 'green');
+  else pjAlert('A restauração terminou com ' + erros + ' falha(s). Os dados anteriores continuam na cópia de segurança criada antes.', { tipo: 'erro', titulo: 'Restauração incompleta' });
+  backupRenderPainel();
+}
+
+function _backupRotuloMotivo(m) {
+  return ({ diario: 'Diário', manual: 'Manual', 'pre-restauracao': 'Antes de restaurar', 'pre-limpeza': 'Antes de apagar' })[m] || m || '';
+}
+function _backupFmtQuando(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('pt-BR') + ' às ' + _backupPad(d.getHours()) + ':' + _backupPad(d.getMinutes());
+}
+
+async function backupRenderPainel() {
+  const elStatus = document.getElementById('bk-status');
+  const elLista = document.getElementById('bk-lista');
+  if (!elStatus || !elLista) return;
+  if (!(window._firebaseReady && window._db)) {
+    elStatus.innerHTML = '📡 Sem conexão com o servidor — o backup só funciona online.';
+    elLista.innerHTML = '<div class="bk-vazio">Conecte-se à internet para ver as cópias.</div>';
+    return;
+  }
+  try {
+    const snap = await window._fbGet(window._fbRef(window._db, 'backups_index'));
+    const itens = snap.exists() ? Object.values(snap.val()).filter(x => x && x.criadoEm) : [];
+    itens.sort((a, b) => b.criadoEm - a.criadoEm);
+    if (!itens.length) {
+      elStatus.innerHTML = '⚠️ Nenhum backup na nuvem ainda. Toque em <strong>Fazer backup agora</strong>.';
+      elLista.innerHTML = '<div class="bk-vazio">Nenhuma cópia encontrada.</div>';
+      return;
+    }
+    const ult = itens[0];
+    const horas = (Date.now() - ult.criadoEm) / 3600000;
+    elStatus.innerHTML = (horas > 36 ? '⚠️' : '✅') + ' Último backup: <strong>' + esc(_backupFmtQuando(ult.criadoEm)) +
+      '</strong> (' + esc(_backupRotuloMotivo(ult.motivo)) + (ult.criadoPor ? ' · ' + esc(ult.criadoPor) : '') + ')';
+    elLista.innerHTML = itens.map(it => {
+      const c = it.contagens || {};
+      return '<div class="bk-row"><div class="bk-row-info">' +
+        '<div class="bk-row-data">' + esc(_backupFmtQuando(it.criadoEm)) + '<span class="bk-tag">' + esc(_backupRotuloMotivo(it.motivo)) + '</span></div>' +
+        '<div class="bk-row-meta">👥 ' + (c.colaboradores || 0) + ' · 🕐 ' + (c.registros || 0) + ' registros · 🧾 ' + (c.fts || 0) +
+        ' FTs · 📍 ' + (c.postos || 0) + ' postos · 🔑 ' + (c.usuarios || 0) + ' usuários</div></div>' +
+        '<button class="gc-btn-cancel" data-chave="' + esc(it.chave) + '" onclick="backupRestaurar(this.dataset.chave)">♻️ Restaurar</button></div>';
+    }).join('');
+  } catch (e) {
+    elStatus.innerHTML = '❌ Não foi possível ler os backups: ' + esc(e.message) + '. Confira as permissões do Firebase para <strong>backups_index</strong>.';
+    elLista.innerHTML = '';
+  }
+}
+window.backupAgora = backupAgora;
+window.backupBaixar = backupBaixar;
+window.backupRestaurar = backupRestaurar;
+window.backupArquivoEscolhido = backupArquivoEscolhido;
+window.backupRenderPainel = backupRenderPainel;
 
 // ─── Retenção automática de fotos de ponto ────────────────────────────────────
 // Mantém o registro de ponto (data/hora/local) para sempre, mas remove só a
@@ -10370,6 +10820,7 @@ async function ftvZerarTudo() {
       digitar: 'ZERAR', aviso: 'Esta ação não pode ser desfeita.' }
   );
   if (!ok) return;
+  if (!(await backupDeSegurancaAntes('pre-limpeza'))) return;
 
   mostrarSyncToast('🧹 Zerando FTs e Dashboard…', 'gold');
   let erros = 0;
@@ -10979,6 +11430,7 @@ function gestaoShowSub(id, btn) {
   if (id === 'motivos')   gcRenderMotivos();
   if (id === 'acessos')   gcRenderAcessos();
   if (id === 'relatorio') gcRenderRelatorio();
+  if (id === 'backup')    backupRenderPainel();
 }
 window.gestaoShowSub = gestaoShowSub;
 
@@ -11684,6 +12136,7 @@ async function limparTodosDados() {
   if ((input?.value || '').trim().toUpperCase() !== 'LIMPAR') return;
 
   fecharModalLimparDados();
+  if (!(await backupDeSegurancaAntes('pre-limpeza'))) return;
 
   const btn = document.querySelector('[onclick="abrirModalLimparDados()"]');
   const textoOriginal = btn ? btn.innerHTML : '';
@@ -11860,6 +12313,8 @@ window.primeiroAcessoSalvar = primeiroAcessoSalvar;
 
 let _wizStep = 1;
 let _wizCredenciais = null; // { login, senha } gerados
+let _wizGoogle = null;        // identidade Google conectada no cadastro
+let _wizUsuarioCriado = null; // usuário recém-criado (para "Entrar agora")
 
 // ─── Abrir/Fechar ─────────────────────────────────────────────────────────────
 function wizAbrir() {
@@ -12060,6 +12515,9 @@ function wizReset() {
   document.getElementById('wiz-step-2').style.display = 'none';
   document.getElementById('wiz-step-3').style.display = 'none';
   document.getElementById('wiz-sucesso').style.display = 'none';
+  const _em = document.getElementById('wiz-email'); if (_em) _em.readOnly = false;
+  _wizGoogle = null; _wizUsuarioCriado = null;
+  wizGoogleAtualizarUI();
   wizAtualizarDots(1);
 }
 
@@ -12253,7 +12711,7 @@ async function wizCriarCadastro() {
   const nasc    = (document.getElementById('wiz-nasc')?.value||'');
   const ecivil  = (document.getElementById('wiz-ecivil')?.value||'');
   const tel     = (document.getElementById('wiz-tel')?.value||'').trim();
-  const email   = (document.getElementById('wiz-email')?.value||'').trim();
+  const email   = _wizGoogle ? _wizGoogle.email : (document.getElementById('wiz-email')?.value||'').trim();
   const cep     = (document.getElementById('wiz-cep')?.value||'').trim();
   const num     = (document.getElementById('wiz-num')?.value||'').trim();
   const rua     = (document.getElementById('wiz-rua')?.value||'').trim();
@@ -12278,7 +12736,8 @@ async function wizCriarCadastro() {
   const novoUsuario = {
     id: uid(), nome, login: creds.login, senha: creds.senha,
     role: 'colaborador', colaboradorId: novoId,
-    criadoEm: Date.now()
+    criadoEm: Date.now(),
+    ...(_wizGoogle ? { googleUid: _wizGoogle.uid, googleEmail: _wizGoogle.email, email: _wizGoogle.email, authProvider: 'google' } : {})
   };
 
   try {
@@ -12296,6 +12755,8 @@ async function wizCriarCadastro() {
     document.getElementById('wiz-cred-usuario').textContent = creds.login;
     document.getElementById('wiz-cred-senha').textContent   = creds.senha;
     document.getElementById('wiz-sucesso').style.display    = '';
+    _wizUsuarioCriado = novoUsuario;
+    const _gn = document.getElementById('wiz-google-sucesso'); if (_gn) _gn.style.display = (_wizGoogle ? '' : 'none');
     // Marca todos os dots como done
     for (let i = 1; i <= 3; i++) {
       const dot = document.getElementById('wiz-dot-' + i);
@@ -12316,6 +12777,7 @@ window.wizCriarCadastro = wizCriarCadastro;
 function wizEntrarAgora() {
   if (!_wizCredenciais) return;
   wizFechar();
+  if (_wizUsuarioCriado && _wizUsuarioCriado.googleUid) { _googleEntrarComo(_wizUsuarioCriado); return; } // já provou quem é pelo Google
   const { login, senha } = _wizCredenciais;
   const userEl = document.getElementById('l-user');
   const passEl = document.getElementById('l-pass');
@@ -12324,6 +12786,195 @@ function wizEntrarAgora() {
   setTimeout(() => fazerLogin(), 200);
 }
 window.wizEntrarAgora = wizEntrarAgora;
+
+// ════════════════════════════════════════════════════════════════════════
+// GOOGLE — LOGIN E CADASTRO SOCIAL
+// O Google só comprova quem é a pessoa (uid + e-mail verificado). A sessão e
+// os usuários continuam sendo os do próprio sistema (nó "usuarios").
+// ════════════════════════════════════════════════════════════════════════
+function _googleOnline() {
+  return navigator.onLine && !!window._db && typeof window._googleSignIn === 'function';
+}
+
+function _googleMsgErro(e) {
+  const c = (e && e.code) || '';
+  if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') return ''; // a pessoa desistiu
+  if (c === 'auth/unauthorized-domain')    return 'Este endereço do site ainda não foi autorizado no Firebase (Authentication › Configurações › Domínios autorizados).';
+  if (c === 'auth/operation-not-allowed')  return 'O login com Google ainda não foi ativado no Firebase (Authentication › Sign-in method › Google).';
+  if (c === 'auth/network-request-failed') return 'Sem conexão. Verifique a internet e tente de novo.';
+  if (c === 'auth/popup-blocked')          return 'O navegador bloqueou a janela do Google. Permita pop-ups e tente de novo.';
+  return 'Não foi possível entrar com o Google' + (e && e.message ? ' (' + e.message + ')' : '') + '.';
+}
+
+async function _googleCarregarBase() {
+  let us = [], cs = [];
+  try { us = JSON.parse(localStorage.getItem('ms_usuarios')) || []; } catch (e) {}
+  try { cs = JSON.parse(localStorage.getItem('ms_colaboradores')) || []; } catch (e) {}
+  if (!us.length) us = usuarios.slice();
+  if (!cs.length) cs = colaboradores.slice();
+  if (window._firebaseReady && window._db) {
+    try {
+      const [su, sc] = await Promise.all([
+        window._fbGet(window._fbRef(window._db, 'usuarios')),
+        window._fbGet(window._fbRef(window._db, 'colaboradores'))
+      ]);
+      if (su.exists()) us = fromFirebaseObj(su.val());
+      if (sc.exists()) cs = fromFirebaseObj(sc.val());
+    } catch (e) { console.warn('[google] base local:', e.message); }
+  }
+  return { us, cs };
+}
+
+// Quem é a pessoa no sistema? 1) conta já vinculada; 2) e-mail verificado igual ao do
+// usuário/colaborador. Administradores NUNCA são vinculados automaticamente por e-mail.
+function _googleAcharUsuario(id, us, cs) {
+  const validos = us.filter(u => u && u.login);
+  let u = validos.find(x => x.googleUid && x.googleUid === id.uid);
+  if (u) return { usuario: u, ligar: false };
+  const email = String(id.email || '').trim().toLowerCase();
+  if (!email || !id.emailVerificado) return null;
+  const mesmoEmail = v => String(v || '').trim().toLowerCase() === email;
+  u = validos.find(x => x.role !== 'admin' && !x.googleUid && mesmoEmail(x.email));
+  if (u) return { usuario: u, ligar: true };
+  const colab = cs.find(c => c && mesmoEmail(c.email));
+  if (colab) {
+    u = validos.find(x => x.role !== 'admin' && !x.googleUid && x.colaboradorId === colab.id);
+    if (u) return { usuario: u, ligar: true };
+  }
+  return null;
+}
+
+async function _googleVincular(u, id) {
+  const patch = { googleUid: id.uid, googleEmail: String(id.email || '').trim().toLowerCase() };
+  Object.assign(u, patch);
+  try {
+    if (window._firebaseReady && window._db) await window._fbUpdate(window._fbRef(window._db, 'usuarios/' + u.id), patch);
+  } catch (e) { console.warn('[google] vincular:', e.message); }
+  const i = usuarios.findIndex(x => x.id === u.id);
+  if (i >= 0) usuarios[i] = Object.assign({}, usuarios[i], patch); else usuarios.push(u);
+  try { localStorage.setItem('ms_usuarios', JSON.stringify(usuarios)); } catch (e) {}
+}
+
+function _googleEntrarComo(u) {
+  currentUser = u;
+  sessionStorage.setItem('ms_session', JSON.stringify(u));
+  entrarSistema(u);
+}
+
+async function _googleObterIdentidade(modo) {
+  if (!_googleOnline()) throw { code: 'auth/network-request-failed' };
+  return await window._googleSignIn(modo);
+}
+
+async function _googleProcessar(id, modo) {
+  const { us, cs } = await _googleCarregarBase();
+  const achou = _googleAcharUsuario(id, us, cs);
+  if (achou) {
+    if (achou.ligar) await _googleVincular(achou.usuario, id);
+    if (modo === 'cadastro') { wizFechar(); mostrarSyncToast('✅ Você já tem cadastro — entrando…', 'green'); }
+    _googleEntrarComo(achou.usuario);
+    return;
+  }
+  if (modo === 'login') {
+    const criar = await pjConfirm(
+      'Não encontramos cadastro para <strong>' + esc(id.email) + '</strong>.<br><br>Deseja criar seu cadastro agora com esta conta Google?',
+      { html: true, tipo: 'aviso', titulo: 'Conta Google sem cadastro', icone: '🔎', textoOk: 'Criar cadastro' }
+    );
+    if (criar) wizAbrirComGoogle(id);
+    return;
+  }
+  wizAplicarGoogle(id);
+}
+
+function _googleBotao(idBtn, ocupado, textoNormal) {
+  const btn = document.getElementById(idBtn);
+  if (!btn) return;
+  const t = btn.querySelector('span');
+  btn.disabled = !!ocupado;
+  if (t) t.textContent = ocupado ? 'Abrindo o Google…' : textoNormal;
+}
+
+async function googleEntrar() {
+  _googleBotao('btn-google-login', true);
+  try {
+    const id = await _googleObterIdentidade('login');
+    if (!id) return; // voltando de um redirecionamento
+    await _googleProcessar(id, 'login');
+  } catch (e) {
+    const m = _googleMsgErro(e);
+    if (m) mostrarErroLogin(m);
+  } finally {
+    _googleBotao('btn-google-login', false, 'Entrar com Google');
+  }
+}
+window.googleEntrar = googleEntrar;
+
+async function googleCadastro() {
+  _googleBotao('btn-google-cadastro', true);
+  try {
+    const id = await _googleObterIdentidade('cadastro');
+    if (!id) return;
+    await _googleProcessar(id, 'cadastro');
+  } catch (e) {
+    const m = _googleMsgErro(e);
+    if (m) pjAlert(esc(m), { html: true, tipo: 'erro', titulo: 'Google' });
+  } finally {
+    _googleBotao('btn-google-cadastro', false, 'Cadastrar com Google');
+  }
+}
+window.googleCadastro = googleCadastro;
+
+function wizAplicarGoogle(id) {
+  _wizGoogle = id;
+  const nomeEl = document.getElementById('wiz-nome');
+  if (nomeEl && !nomeEl.value.trim() && id.nome) { nomeEl.value = id.nome; nomeEl.classList.add('filled'); }
+  const emailEl = document.getElementById('wiz-email');
+  if (emailEl) { emailEl.value = id.email; emailEl.readOnly = true; emailEl.classList.add('filled'); }
+  wizGoogleAtualizarUI();
+}
+function wizAbrirComGoogle(id) {
+  wizAbrir();
+  wizAplicarGoogle(id);
+}
+function wizGoogleLimpar() {
+  _wizGoogle = null;
+  const emailEl = document.getElementById('wiz-email');
+  if (emailEl) { emailEl.readOnly = false; emailEl.value = ''; emailEl.classList.remove('filled'); }
+  wizGoogleAtualizarUI();
+}
+function wizGoogleAtualizarUI() {
+  const btn = document.getElementById('btn-google-cadastro');
+  const ok  = document.getElementById('wiz-google-ok');
+  const sep = document.getElementById('wiz-google-sep');
+  if (!btn || !ok) return;
+  if (_wizGoogle) {
+    btn.style.display = 'none';
+    if (sep) sep.style.display = 'none';
+    ok.style.display = '';
+    ok.innerHTML = '✅ Google conectado: <strong>' + esc(_wizGoogle.email) + '</strong><button type="button" onclick="wizGoogleLimpar()">trocar</button>';
+  } else {
+    btn.style.display = '';
+    if (sep) sep.style.display = '';
+    ok.style.display = 'none';
+    ok.innerHTML = '';
+  }
+}
+window.wizGoogleLimpar = wizGoogleLimpar;
+
+// Volta do redirecionamento do Google (quando o pop-up é bloqueado)
+window.addEventListener('googleRetorno', async ev => {
+  const d = ev.detail || {};
+  if (d.erro) {
+    const m = _googleMsgErro({ code: d.erro });
+    if (m) pjAlert(esc(m), { html: true, tipo: 'erro', titulo: 'Google' });
+    return;
+  }
+  if (!d.id) return;
+  try {
+    if (d.modo === 'cadastro') wizAbrir();
+    await _googleProcessar(d.id, d.modo);
+  } catch (e) { console.warn('[google] retorno:', e.message); }
+});
 
 // ════════════════════════════════════════════════════════════════════════
 // FIM — WIZARD CADASTRO COLABORADOR
