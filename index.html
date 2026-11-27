@@ -99,7 +99,62 @@
     nome: u.displayName || '',
     foto: u.photoURL || ''
   });
-  window._googleSignIn = async function (modo) {
+  // ── Caminho preferido: Google Identity Services (nome do app e domínio próprios) ──
+  // A janela do Google mostra o nome do app configurado no Google Cloud, sem o
+  // endereço firebaseapp.com. Se algo falhar, cai no método antigo (popup/redirect).
+  const _GOOGLE_CLIENT_ID = "831326957279-oge2dlfsft6f6i714jo95a6rh3cpj635.apps.googleusercontent.com";
+  const _GSI_URL = "https://accounts.google.com/gsi/client";
+  let _gsiPromessa = null;
+  const _gsiCarregar = () => _gsiPromessa || (_gsiPromessa = new Promise((ok, falha) => {
+    const sc = document.createElement('script');
+    sc.src = _GSI_URL; sc.async = true;
+    sc.onload = () => ok();
+    sc.onerror = () => { _gsiPromessa = null; falha(new Error('gsi')); };
+    document.head.appendChild(sc);
+  }));
+  // Baixa o script do Google logo depois de abrir o app, para a janela abrir no toque do botão
+  window.addEventListener('load', () => {
+    if (navigator.onLine) setTimeout(() => { _gsiCarregar().catch(() => {}); }, 1500);
+  });
+  const _gsiPronto = () => !!(window.google && window.google.accounts && window.google.accounts.oauth2);
+  function _gsiPedirToken() {
+    return new Promise((ok, falha) => {
+      try {
+        const cliente = window.google.accounts.oauth2.initTokenClient({
+          client_id: _GOOGLE_CLIENT_ID,
+          scope: 'openid email profile',
+          prompt: 'select_account',
+          callback: (r) => (r && r.access_token) ? ok(r.access_token) : falha({ code: 'gsi/' + ((r && r.error) || 'sem_token') }),
+          error_callback: (e) => falha({ code: 'gsi/' + ((e && e.type) || 'erro') })
+        });
+        cliente.requestAccessToken();
+      } catch (e) { falha({ code: 'gsi/falha' }); }
+    });
+  }
+  window._googleSignIn = function (modo) {
+    if (!window._fbApp) return Promise.reject({ code: 'auth/app-not-initialized' });
+    if (!_gsiPronto()) return window._googleSignInPopup(modo);
+    const pedido = _gsiPedirToken(); // chamado direto no toque do botão, para o navegador não bloquear a janela
+    return (async () => {
+      try {
+        const token = await pedido;
+        const A = await _authMod();
+        const auth = A.getAuth(window._fbApp);
+        auth.languageCode = 'pt-BR';
+        const res = await A.signInWithCredential(auth, A.GoogleAuthProvider.credential(null, token));
+        const id = _identidadeGoogle(res.user);
+        try { await A.signOut(auth); } catch (e) {}
+        return id;
+      } catch (e) {
+        const c = e && e.code;
+        if (c === 'gsi/popup_closed' || c === 'gsi/access_denied') throw { code: 'auth/popup-closed-by-user' };
+        if (c === 'auth/network-request-failed') throw e;
+        console.warn('[google] GIS falhou, usando método antigo:', c || e);
+        return window._googleSignInPopup(modo);
+      }
+    })();
+  };
+  window._googleSignInPopup = async function (modo) {
     if (!window._fbApp) throw { code: 'auth/app-not-initialized' };
     const A = await _authMod();
     const auth = A.getAuth(window._fbApp);
