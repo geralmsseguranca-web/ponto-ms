@@ -8098,22 +8098,28 @@ function _histGetFiltros() {
   const tsIni = fDe  ? new Date(fDe  + 'T00:00:00').getTime() : 0;
   const tsFim = fAte ? new Date(fAte + 'T23:59:59').getTime() : Infinity;
 
-  // Identificar colaborador logado (não-admin)
-  let meuColabId = null, meuColabNome = null;
+  // Identificar colaborador logado (não-admin): ids e nomes que pertencem a ele.
+  // Aceita o vínculo do usuário (colaboradorId) e também o mesmo nome, sem
+  // ignorar maiúsculas e espaços extras — assim o histórico aparece mesmo
+  // que exista mais de um cadastro com o mesmo nome ou o vínculo esteja diferente.
+  const _norm = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const meusIds = new Set(), meusNomes = new Set();
   if (!isAdmin && currentUser) {
-    const mc = colaboradores.find(c =>
-      c.id === currentUser.colaboradorId ||
-      c.nome?.toLowerCase() === (currentUser.nome||'').toLowerCase()
-    );
-    if (mc) { meuColabId = mc.id; meuColabNome = mc.nome; }
-    else { meuColabNome = currentUser.nome || ''; }
+    const nomeUser = _norm(currentUser.nome);
+    if (currentUser.colaboradorId) meusIds.add(currentUser.colaboradorId);
+    if (nomeUser) meusNomes.add(nomeUser);
+    colaboradores.forEach(c => {
+      if (c.id === currentUser.colaboradorId || (nomeUser && _norm(c.nome) === nomeUser)) {
+        meusIds.add(c.id);
+        if (c.nome) meusNomes.add(_norm(c.nome));
+      }
+    });
   }
 
   return registros.filter(r => {
     if (!isAdmin) {
-      if (meuColabId) { if (r.colaboradorId !== meuColabId) return false; }
-      else if (meuColabNome) { if (r.colaboradorNome !== meuColabNome) return false; }
-      else return false;
+      if (!meusIds.size && !meusNomes.size) return false;
+      if (!(meusIds.has(r.colaboradorId) || meusNomes.has(_norm(r.colaboradorNome)))) return false;
     } else {
       if (fColab && r.colaboradorNome !== fColab) return false;
     }
