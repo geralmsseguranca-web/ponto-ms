@@ -25,6 +25,29 @@ firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 const db        = firebase.database();
 
+// ── Cache do App Shell (permite abrir o app mesmo 100% offline) ──────────────
+// Sobe a versão (v2 → v3...) sempre que quiser forçar os clientes a descartar
+// o cache antigo. Online, o app sempre busca a versão mais nova da rede.
+const CACHE_VERSAO = 'v2';
+const CACHE_NAME   = 'ms-ponto-shell-' + CACHE_VERSAO;
+
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './favicon-32.png',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-192-maskable.png',
+  './icon-512-maskable.png',
+  './badge-72.png',
+  'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+];
+
 // ── Controle de itens já notificados (evita duplicatas na mesma sessão do SW) ─
 const _vistos = new Set();
 
@@ -90,14 +113,38 @@ function iniciarEscutaFirebase() {
 // ── Inicia escuta quando o SW é ativado ──────────────────────────────────────
 self.addEventListener('activate', function(event) {
   event.waitUntil(
-    self.clients.claim().then(function() {
-      iniciarEscutaFirebase();
-    })
+    Promise.all([
+      // Remove versões antigas do cache do app shell (mantém só a atual)
+      caches.keys().then(function(nomes) {
+        return Promise.all(
+          nomes
+            .filter(function(n) { return n.startsWith('ms-ponto-shell-') && n !== CACHE_NAME; })
+            .map(function(n) { return caches.delete(n); })
+        );
+      }),
+      self.clients.claim().then(function() {
+        iniciarEscutaFirebase();
+      })
+    ])
   );
 });
 
 // ── Reinicia escuta quando o SW é instalado ───────────────────────────────────
 self.addEventListener('install', function(event) {
+  // Pré-cacheia o app shell — cada arquivo é cacheado individualmente (não usa
+  // cache.addAll) para que a falha de um único recurso (ex: CDN fora do ar)
+  // não impeça o cache dos demais nem quebre a instalação do SW.
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function(cache) {
+      return Promise.all(
+        APP_SHELL.map(function(url) {
+          return cache.add(url).catch(function(err) {
+            console.warn('[SW] Falha ao pré-cachear', url, err.message);
+          });
+        })
+      );
+    })
+  );
   self.skipWaiting();
 });
 
@@ -123,6 +170,46 @@ self.addEventListener('notificationclick', function(event) {
         if (client.url.startsWith(url) && 'focus' in client) return client.focus();
       }
       return clients.openWindow(url);
+    })
+  );
+});
+
+// ── FETCH: serve pela rede e atualiza o cache; se estiver offline, cai pro
+//    cache salvo (permite abrir o app com o celular 100% sem sinal) ──────────
+self.addEventListener('fetch', function(event) {
+  const req = event.request;
+
+  // Só intercepta GET — POST/PUT/etc seguem normalmente pra rede
+  if (req.method !== 'GET') return;
+
+  // Nunca intercepta o Firebase em tempo real nem o login do Google: dados e
+  // login precisam da rede (batida offline é resolvida pela fila do próprio app)
+  if (req.url.includes('firebaseio.com') ||
+      req.url.includes('firebasedatabase.app') ||
+      req.url.includes('googleapis.com') ||
+      req.url.includes('accounts.google.com') ||
+      req.url.includes('firebase-auth.js')) {
+    return;
+  }
+
+  event.respondWith(
+    fetch(req).then(function(resp) {
+      if (resp && resp.ok) {
+        const copia = resp.clone();
+        caches.open(CACHE_NAME).then(function(cache) { cache.put(req, copia); });
+      }
+      return resp;
+    }).catch(function() {
+      return caches.match(req, { ignoreSearch: true }).then(function(cached) {
+        if (cached) return cached;
+        // Abrindo o app sem cache específico da URL: cai pro shell
+        if (req.mode === 'navigate') {
+          return caches.match('./index.html').then(function(shell) {
+            return shell || Response.error();
+          });
+        }
+        return Response.error();
+      });
     })
   );
 });
