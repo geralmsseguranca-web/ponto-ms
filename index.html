@@ -4130,6 +4130,119 @@ html[data-theme="light"] .btn-ponto.destaque-3d:not(:disabled) {
 }
 html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; filter: saturate(.6); transform: none; }
 }
+
+/* ── Cabeçalho no celular/tablet: só o logo no topo à esquerda, o nome do usuário
+      (com Sair) no lugar do texto "PJ TECNOLOGIA E SISTEMAS" e o seletor de tema
+      no canto superior direito. O desktop (sidebar) não é afetado. ── */
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .brand { flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .brand-text { display: none; }
+  .header-right { display: contents; }
+  .brand-logo { order: 0; }
+  .user-chip {
+    order: 1; flex: 1 1 0; min-width: 0; align-self: center;
+    white-space: nowrap; justify-content: flex-start;
+    padding: 8px 10px; font-size: 11px; gap: 5px; border-radius: 10px;
+  }
+  .user-chip #chip-user-icon { flex-shrink: 0; }
+  /* nome longo quebra em até 2 linhas em vez de ser cortado */
+  .user-chip #chip-user-name {
+    flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.2; overflow: hidden;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  }
+  .user-chip .chip-sair { flex-shrink: 0; margin-left: auto; }
+  .theme-switch { order: 2; margin-left: auto; padding: 3px; gap: 2px; border-radius: 12px; }
+  .theme-switch button { min-width: 32px; height: 30px; padding: 0 6px; border-radius: 9px; }
+  #btn-instalar-app { order: 3; flex: 1 1 100%; }
+}
+
+/* ── Aba Gestão › Acessos: senha de cada conta (oculta, com olho para mostrar) ── */
+.gestao-acesso-bar { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.gestao-acesso-todas {
+  cursor: pointer; font-family: var(--font-head); font-size: 13px; font-weight: 700; letter-spacing: .4px;
+  padding: 9px 14px; border-radius: 10px; color: var(--accent);
+  background: var(--surface2); border: 1px solid var(--border);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.gestao-acesso-todas:active { transform: translateY(1px); }
+.gestao-acesso-senha {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.gestao-acesso-senha-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); }
+.gestao-acesso-senha-valor {
+  flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 15px; color: var(--text);
+  overflow-wrap: anywhere; user-select: all;
+}
+.gestao-acesso-olho {
+  flex-shrink: 0; width: 38px; height: 34px; cursor: pointer; font-size: 16px; line-height: 1;
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.gestao-acesso-olho:active { transform: translateY(1px); }
+
+/* ── Menu lateral das abas (só administrador, celular/tablet): as abas ficam
+      empilhadas num painel que desliza da direita; botão ☰ no cabeçalho abre. ── */
+.btn-menu-abas, .tabs-drawer-head, #tabs-overlay { display: none; }
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html.admin-session .btn-menu-abas {
+    display: inline-flex; order: 3; align-items: center; justify-content: center;
+    width: 40px; height: 40px; flex-shrink: 0; padding: 0;
+    font-size: 20px; line-height: 1; cursor: pointer;
+    color: var(--accent); background: var(--ts-track, var(--surface2));
+    border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,.25);
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  html.admin-session .btn-menu-abas:active { transform: translateY(1px); }
+  html.admin-session .btn-menu-abas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #btn-instalar-app { order: 4; }
+  /* o desfoque do cabeçalho prenderia o painel "fixo" dentro dele; sem ele o painel
+     usa a tela inteira (o fundo do cabeçalho já é opaco, então não muda o visual) */
+  html.admin-session header#main-header { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  html.admin-session #tabs-overlay {
+    display: block; position: fixed; inset: 0; z-index: 410;
+    background: rgba(2,8,20,.58); opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  html.admin-session.menu-aberto #tabs-overlay { opacity: 1; pointer-events: auto; }
+
+  html.admin-session .tabs {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 420;
+    width: min(84vw, 320px); flex-direction: column; flex-wrap: nowrap; gap: 6px;
+    padding: 12px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--surface); border-left: 1px solid var(--border);
+    box-shadow: -14px 0 36px rgba(0,0,0,.45);
+    transform: translateX(104%); visibility: hidden;
+    transition: transform .25s ease, visibility 0s linear .25s;
+  }
+  html.admin-session.menu-aberto .tabs { transform: none; visibility: visible; transition: transform .25s ease, visibility 0s; }
+
+  html.admin-session .tabs-drawer-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 4px 12px; margin-bottom: 4px; flex-shrink: 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 3px; color: var(--muted);
+  }
+  html.admin-session .tabs-drawer-close {
+    width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 16px; cursor: pointer; color: var(--text); background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  html.admin-session .tabs .tab-btn {
+    width: 100%; flex-shrink: 0; text-align: left; justify-content: flex-start;
+    padding: 14px 16px; font-size: 15px; border-radius: 12px;
+  }
+  html.admin-session .tabs .tab-divider {
+    display: block !important; flex-shrink: 0; padding: 14px 6px 4px; margin-top: 6px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); border-top: 1px solid var(--border); pointer-events: none; user-select: none;
+  }
+  html.menu-aberto, html.menu-aberto body { overflow: hidden; }
+}
 </style>
 </head>
 <body>
@@ -4758,11 +4871,18 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
         <div class="user-chip" onclick="sairSistema()" title="Clique para sair">
           <span id="chip-user-icon">👤</span>
           <span id="chip-user-name">...</span>
-          &nbsp;·&nbsp; Sair
+          <span class="chip-sair">&nbsp;·&nbsp; Sair</span>
         </div>
+        <button type="button" id="btn-menu-abas" class="btn-menu-abas" onclick="alternarMenuAbas()"
+                aria-label="Abrir menu de abas" aria-controls="nav-tabs" aria-expanded="false">☰</button>
       </div>
     </div>
-    <nav class="tabs" id="nav-tabs">
+    <div id="tabs-overlay" onclick="fecharMenuAbas(true)"></div>
+    <nav class="tabs" id="nav-tabs" aria-label="Abas do sistema">
+      <div class="tabs-drawer-head">
+        <span>MENU</span>
+        <button type="button" class="tabs-drawer-close" onclick="fecharMenuAbas(true)" aria-label="Fechar menu">✕</button>
+      </div>
       <button class="tab-btn active"    id="tab-btn-ponto" onclick="showTab('ponto',this)">🕐 Bater Ponto</button>
       <button class="tab-btn"           onclick="showTab('historico',this)">📋 Histórico</button>
       <button class="tab-btn"           id="tab-btn-colaboradores"  onclick="showTab('colaboradores',this)">👥 Colaboradores</button>
@@ -5753,6 +5873,9 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
         <div class="gc-card-titulo" style="justify-content:space-between">
           <span>USUÁRIOS DO SISTEMA</span>
           <span id="gc-acessos-count" style="font-size:11px;color:var(--muted);font-family:var(--font-mono)"></span>
+        </div>
+        <div class="gestao-acesso-bar">
+          <button type="button" id="gc-acessos-btn-todas" class="gestao-acesso-todas" onclick="gcAcessoToggleTodas()">👁 Mostrar todas as senhas</button>
         </div>
         <div id="gestao-acesso-grid" class="gestao-acesso-grid"></div>
         <div id="gestao-acesso-vazio" style="text-align:center;padding:32px;color:var(--muted);font-size:13px;display:none">
@@ -7848,6 +7971,7 @@ function _aplicarLayoutDesktop() {
   const header = document.getElementById('main-header');
   if (!header || header.style.display === 'none') return; // ainda não logado
   const isDesktop = _isDesktopViewport();
+  if (isDesktop) fecharMenuAbas(false); // sidebar fixa no desktop: o painel lateral não existe
   header.style.display = isDesktop ? 'flex' : 'block';
   const divider = document.getElementById('tab-divider-admin');
   if (divider && currentUser) {
@@ -7873,6 +7997,8 @@ function entrarSistema(usuario) {
   document.getElementById('chip-user-icon').textContent = usuario.role === 'admin' ? '🛡️' : '👤';
 
   const isAdmin = usuario.role === 'admin';
+  document.documentElement.classList.toggle('admin-session', isAdmin);
+  fecharMenuAbas(false);
   document.getElementById('tab-btn-colaboradores').style.display = isAdmin ? '' : 'none';
   document.getElementById('tab-btn-dashboard').style.display     = isAdmin ? '' : 'none';
   document.getElementById('tab-btn-ft').style.display            = isAdmin ? '' : 'none';
@@ -7915,7 +8041,39 @@ function entrarSistema(usuario) {
   }
 }
 
+// ─── Menu lateral das abas (administrador, celular/tablet) ───────────────────
+function abrirMenuAbas() {
+  document.documentElement.classList.add('menu-aberto');
+  const btn = document.getElementById('btn-menu-abas');
+  if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-label', 'Fechar menu de abas'); }
+  setTimeout(() => {
+    const nav = document.getElementById('nav-tabs');
+    const alvo = nav && (nav.querySelector('.tab-btn.active') || nav.querySelector('.tab-btn'));
+    if (alvo && document.documentElement.classList.contains('menu-aberto')) alvo.focus({ preventScroll: true });
+  }, 270);
+}
+function fecharMenuAbas(devolverFoco) {
+  const aberto = document.documentElement.classList.contains('menu-aberto');
+  document.documentElement.classList.remove('menu-aberto');
+  const btn = document.getElementById('btn-menu-abas');
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', 'Abrir menu de abas'); if (aberto && devolverFoco) btn.focus({ preventScroll: true }); }
+}
+function alternarMenuAbas() {
+  if (document.documentElement.classList.contains('menu-aberto')) fecharMenuAbas(false); else abrirMenuAbas();
+}
+window.abrirMenuAbas = abrirMenuAbas; window.fecharMenuAbas = fecharMenuAbas; window.alternarMenuAbas = alternarMenuAbas;
+// Escolheu uma aba no painel → fecha o painel (o showTab do próprio botão roda antes)
+(function () {
+  const nav = document.getElementById('nav-tabs');
+  if (nav) nav.addEventListener('click', e => { if (e.target.closest('.tab-btn')) fecharMenuAbas(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.documentElement.classList.contains('menu-aberto')) fecharMenuAbas(true);
+  });
+})();
+
 function sairSistema() {
+  fecharMenuAbas(false);
+  document.documentElement.classList.remove('admin-session');
   _fbUnsubs.forEach(fn => { try { fn(); } catch {} });
   _fbUnsubs = [];
   _ftUnsub = null;
@@ -12108,11 +12266,31 @@ function gcRemoverMotivo(i) {
 window.gcRemoverMotivo = gcRemoverMotivo;
 
 // ─── Acessos ────────────────────────────────────────────────────────────
+// Lista as contas de login do sistema (nome, usuário, perfil e senha).
+// A senha fica oculta (••••••) e se mostra tocando no olho de cada conta ou em
+// "Mostrar todas as senhas". Só administrador vê a coluna de senha.
+let _gcAcessoTodas = false;
+const _gcAcessoAbertas = new Set();
+function gcAcessoToggleSenha(id) {
+  if (_gcAcessoAbertas.has(id)) _gcAcessoAbertas.delete(id); else _gcAcessoAbertas.add(id);
+  gcRenderAcessos();
+}
+function gcAcessoToggleTodas() {
+  _gcAcessoTodas = !_gcAcessoTodas;
+  _gcAcessoAbertas.clear();
+  gcRenderAcessos();
+}
 function gcRenderAcessos() {
   const grid  = document.getElementById('gestao-acesso-grid');
   const vazio = document.getElementById('gestao-acesso-vazio');
   const count = document.getElementById('gc-acessos-count');
+  const btnTodas = document.getElementById('gc-acessos-btn-todas');
   if (!grid) return;
+  const podeVerSenha = !!(currentUser && currentUser.role === 'admin');
+  if (btnTodas) {
+    btnTodas.style.display = podeVerSenha ? '' : 'none';
+    btnTodas.textContent = _gcAcessoTodas ? '🙈 Ocultar todas as senhas' : '👁 Mostrar todas as senhas';
+  }
   if (!usuarios.length) {
     grid.innerHTML = '';
     if (vazio) vazio.style.display = 'block';
@@ -12121,15 +12299,32 @@ function gcRenderAcessos() {
   }
   if (vazio) vazio.style.display = 'none';
   if (count) count.textContent = usuarios.length + ' usuário(s)';
-  grid.innerHTML = usuarios.map(u => `
+  grid.innerHTML = usuarios.map(u => {
+    let senhaHtml = '';
+    if (podeVerSenha) {
+      const temSenha = u.senha !== undefined && u.senha !== null && String(u.senha) !== '';
+      const visivel  = _gcAcessoTodas || _gcAcessoAbertas.has(u.id);
+      senhaHtml = `
+      <div class="gestao-acesso-senha">
+        <span class="gestao-acesso-senha-label">SENHA</span>
+        <code class="gestao-acesso-senha-valor">${temSenha ? (visivel ? esc(String(u.senha)) : '••••••') : '— sem senha'}</code>
+        ${temSenha ? `<button type="button" class="gestao-acesso-olho" data-id="${esc(u.id)}"
+                onclick="gcAcessoToggleSenha(this.dataset.id)"
+                aria-label="${visivel ? 'Ocultar' : 'Mostrar'} senha de ${esc(u.nome || u.login)}">${visivel ? '🙈' : '👁'}</button>` : ''}
+      </div>`;
+    }
+    return `
     <div class="gestao-acesso-card">
       <div class="gestao-acesso-nome">${esc(u.nome || u.login)}</div>
       <div class="gestao-acesso-login">@${esc(u.login)}</div>
       <span class="gestao-acesso-role ${u.role === 'admin' ? 'admin' : 'usuario'}">
         ${u.role === 'admin' ? '🛡️ Admin' : '👤 Usuário'}
-      </span>
-    </div>`).join('');
+      </span>${senhaHtml}
+    </div>`;
+  }).join('');
 }
+window.gcAcessoToggleSenha = gcAcessoToggleSenha;
+window.gcAcessoToggleTodas = gcAcessoToggleTodas;
 
 // ─── Relatório ────────────────────────────────────────────────────────
 function gcRenderRelatorio() {
