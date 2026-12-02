@@ -4243,6 +4243,26 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
   }
   html.menu-aberto, html.menu-aberto body { overflow: hidden; }
 }
+
+/* ── Tamanho no notebook/computador: a interface do desktop ficava grande demais.
+      Reduz a escala só no desktop (mouse + tela larga) de até 1599 px de largura.
+      Para ajustar, mude só o número de --desk-zoom (ex.: .8 menor, .9 maior).
+      Celular e tablet não são afetados. As alturas em vh/dvh são divididas pelo
+      mesmo fator para continuar ocupando a tela inteira. ── */
+:root { --desk-zoom: .85; }
+@supports (zoom: 1) {
+  @media (min-width: 900px) and (max-width: 1599px) and (hover: hover) and (pointer: fine) {
+    html { zoom: var(--desk-zoom); }
+    body, .login-layout, main#main-content { min-height: calc(100vh / var(--desk-zoom)); }
+    header#main-header { height: calc(100vh / var(--desk-zoom)); max-height: none; }
+    body.picker-lock { height: calc(100dvh / var(--desk-zoom)); }
+    .posto-picker-overlay { height: calc(100dvh / var(--desk-zoom)); }
+    .posto-picker-panel { max-height: calc((100dvh - 28px) / var(--desk-zoom)); }
+    .pj3d-box { max-height: calc((100dvh - 48px) / var(--desk-zoom)); }
+    .pj3d-msg { max-height: calc(46dvh / var(--desk-zoom)); }
+    .colab-form-modal, .ft-modal { max-height: calc(92vh / var(--desk-zoom)); }
+  }
+}
 </style>
 </head>
 <body>
