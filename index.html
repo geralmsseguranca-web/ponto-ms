@@ -4246,10 +4246,10 @@ html[data-theme="light"] .btn-ponto.apagado:not(.destaque-3d) { opacity: .5; fil
 
 /* ── Tamanho no notebook/computador: a interface do desktop ficava grande demais.
       Reduz a escala só no desktop (mouse + tela larga) de até 1599 px de largura.
-      Para ajustar, mude só o número de --desk-zoom (ex.: .8 menor, .9 maior).
+      Para ajustar, mude só o número de --desk-zoom (ex.: .7 menor, .85 maior).
       Celular e tablet não são afetados. As alturas em vh/dvh são divididas pelo
       mesmo fator para continuar ocupando a tela inteira. ── */
-:root { --desk-zoom: .85; }
+:root { --desk-zoom: .75; }
 @supports (zoom: 1) {
   @media (min-width: 900px) and (max-width: 1599px) and (hover: hover) and (pointer: fine) {
     html { zoom: var(--desk-zoom); }
